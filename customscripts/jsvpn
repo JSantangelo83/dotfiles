@@ -131,13 +131,22 @@ function check_name_free {
 function import_ovpn {
     [[ -f $1 ]] || die "File not found: $1"
     # nmcli names the connection (and the extracted cert files) after the file
-    local tmp out
+    local tmp out uuid
     tmp=$(mktemp -d) || die "mktemp failed"
     trap 'rm -rf -- "$tmp"' EXIT
     inline_ovpn "$1" > "$tmp/$2.ovpn" || exit 1
 
     out=$(nmcli connection import type openvpn file "$tmp/$2.ovpn" 2> >(grep -v "another connection with the name" >&2)) || die "nmcli failed to import '$1'"
-    grep -oE '\([0-9a-f-]{36}\)' <<< "$out" | tail -1 | tr -d '()'
+    uuid=$(grep -oE '\([0-9a-f-]{36}\)' <<< "$out" | tail -1 | tr -d '()')
+
+    # NetworkManager routes *all* traffic through a VPN unless never-default is set,
+    # whereas openvpn only does so on redirect-gateway. Follow the config, so
+    # split-tunnel VPNs (e.g. HackTheBox) don't kill the regular connection.
+    if [[ -n $uuid ]] && ! grep -qE '^[[:space:]]*redirect-gateway' "$tmp/$2.ovpn"; then
+        nmcli connection modify "$uuid" ipv4.never-default yes ipv6.never-default yes \
+            || echo >&2 "[!] Couldn't make '$2' split-tunnel; all traffic will go through it"
+    fi
+    echo "$uuid"
 }
 
 function cmd_add {
