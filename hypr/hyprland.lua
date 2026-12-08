@@ -155,6 +155,9 @@ hl.bind(mainMod .. " + SHIFT + R",      hl.dsp.exec_cmd(HOME .. "/.config/hypr/s
 hl.bind(mainMod .. " + CTRL + R",         hl.dsp.exec_cmd("hyprctl reload"))
 hl.bind(mainMod .. " + SHIFT + C",      hl.dsp.exec_cmd("hyprpicker -a --format=hex"))
 hl.bind(mainMod .. " + F",              hl.dsp.exec_cmd(HOME .. "/.customscripts/stop-alert-daemon.sh"))
+-- Mic monitor toggle (listen to PCM2900C mic FR in both ears): via pavucontrol peak-detect / direct ALSA capture
+hl.bind(mainMod .. " + A",              hl.dsp.exec_cmd(HOME .. "/.config/dotfiles/hypr/scripts/functions/mic-monitor.sh pavu"))
+hl.bind(mainMod .. " + SHIFT + A",      hl.dsp.exec_cmd(HOME .. "/.config/dotfiles/hypr/scripts/functions/mic-monitor.sh direct"))
 
 -- Layout toggle
 hl.bind(mainMod .. " + Tab",            hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))
