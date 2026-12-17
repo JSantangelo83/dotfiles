@@ -2,24 +2,25 @@ local M = {}
 local utils = require "core.utils"
 
 M.blankline = {
-  indentLine_enabled = 1,
-  filetype_exclude = {
-    "help",
-    "terminal",
-    "lazy",
-    "lspinfo",
-    "TelescopePrompt",
-    "TelescopeResults",
-    "mason",
-    "nvdash",
-    "nvcheatsheet",
-    "",
+  indent = { char = "│", highlight = "IndentBlanklineChar" },
+  whitespace = { highlight = "IndentBlanklineSpaceChar", remove_blankline_trail = true },
+  -- v2's show_current_context / show_current_context_start
+  scope = { enabled = true, show_start = true, show_end = false, highlight = "IndentBlanklineContextChar" },
+  exclude = {
+    filetypes = {
+      "help",
+      "terminal",
+      "lazy",
+      "lspinfo",
+      "TelescopePrompt",
+      "TelescopeResults",
+      "mason",
+      "nvdash",
+      "nvcheatsheet",
+      "",
+    },
+    buftypes = { "terminal" },
   },
-  buftype_exclude = { "terminal" },
-  show_trailing_blankline_indent = false,
-  show_first_indent_level = false,
-  show_current_context = true,
-  show_current_context_start = true,
 }
 
 M.luasnip = function(opts)

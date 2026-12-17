@@ -374,13 +374,12 @@ M.blankline = {
   n = {
     ["<leader>cc"] = {
       function()
-        local ok, start = require("indent_blankline.utils").get_current_context(
-          vim.g.indent_blankline_context_patterns,
-          vim.g.indent_blankline_use_treesitter_scope
-        )
+        local bufnr = vim.api.nvim_get_current_buf()
+        local ok, scope = pcall(require("ibl.scope").get, bufnr, require("ibl.config").get_config(bufnr))
 
-        if ok then
-          vim.api.nvim_win_set_cursor(vim.api.nvim_get_current_win(), { start, 0 })
+        if ok and scope then
+          local start = scope:start()
+          vim.api.nvim_win_set_cursor(vim.api.nvim_get_current_win(), { start + 1, 0 })
           vim.cmd [[normal! _]]
         end
       end,

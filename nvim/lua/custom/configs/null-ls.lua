@@ -3,12 +3,11 @@
 local null_ls = require "null-ls"
 
 local formatting = null_ls.builtins.formatting
-local lint = null_ls.builtins.diagnostics
 
 local sources = {
    formatting.prettier,
    formatting.stylua,
-   lint.shellcheck,
+   -- shellcheck diagnostics come from bashls (none-ls dropped the builtin)
    formatting.shfmt,
 }
 

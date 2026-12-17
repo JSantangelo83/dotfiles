@@ -57,7 +57,9 @@ local default_plugins = {
 
   {
     "lukas-reineke/indent-blankline.nvim",
-    version = "2.20.7",
+    -- v3 ("ibl"): v2 depends on nvim-treesitter modules that no longer exist
+    version = "3.*",
+    main = "ibl",
     init = function()
       require("core.utils").lazy_load "indent-blankline.nvim"
     end,
@@ -67,23 +69,52 @@ local default_plugins = {
     config = function(_, opts)
       require("core.utils").load_mappings "blankline"
       dofile(vim.g.base46_cache .. "blankline")
-      require("indent_blankline").setup(opts)
+      local hooks = require "ibl.hooks"
+      -- v2's show_first_indent_level = false
+      hooks.register(hooks.type.WHITESPACE, hooks.builtin.hide_first_space_indent_level)
+      hooks.register(hooks.type.WHITESPACE, hooks.builtin.hide_first_tab_indent_level)
+      require("ibl").setup(opts)
     end,
   },
 
   {
+    -- "main" is the nvim 0.12+ rewrite (master is frozen and breaks on 0.12).
+    -- It has no module system: highlight/indent are enabled per FileType below.
     "nvim-treesitter/nvim-treesitter",
-    init = function()
-      require("core.utils").lazy_load "nvim-treesitter"
-    end,
-    cmd = { "TSInstall", "TSBufEnable", "TSBufDisable", "TSModuleInfo" },
+    branch = "main",
+    lazy = false, -- main branch does not support lazy-loading
     build = ":TSUpdate",
     opts = function()
       return require "plugins.configs.treesitter"
     end,
     config = function(_, opts)
       dofile(vim.g.base46_cache .. "syntax")
-      require("nvim-treesitter.configs").setup(opts)
+      local ts = require "nvim-treesitter"
+      ts.setup {}
+
+      if vim.fn.executable "tree-sitter" == 1 then
+        local installed = ts.get_installed()
+        local missing = vim.tbl_filter(function(lang)
+          return not vim.tbl_contains(installed, lang)
+        end, opts.ensure_installed)
+        if #missing > 0 then
+          ts.install(missing)
+        end
+      end
+
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("NvChadTreesitter", { clear = true }),
+        callback = function(args)
+          if opts.highlight.enable and not pcall(vim.treesitter.start, args.buf) then
+            return -- no parser for this filetype
+          end
+          -- only where an indents query exists, else keep vim's own indent (cindent etc.)
+          local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
+          if opts.indent.enable and lang and vim.treesitter.query.get(lang, "indents") then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
     end,
   },
 

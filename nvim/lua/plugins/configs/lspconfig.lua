@@ -1,5 +1,5 @@
 dofile(vim.g.base46_cache .. "lsp")
-require "nvchad.lsp"
+local lsp_ui = require "custom.configs.lsp_ui"
 
 local M = {}
 local utils = require "core.utils"
@@ -12,11 +12,9 @@ M.on_attach = function(client, bufnr)
 
   utils.load_mappings("lspconfig", { buffer = bufnr })
 
-  if client.server_capabilities.signatureHelpProvider then
-    require("nvchad.signature").setup(client)
-  end
+  lsp_ui.signature_setup(client, bufnr)
 
-  if not utils.load_config().ui.lsp_semantic_tokens and client.supports_method "textDocument/semanticTokens" then
+  if not utils.load_config().ui.lsp_semantic_tokens and client:supports_method "textDocument/semanticTokens" then
     client.server_capabilities.semanticTokensProvider = nil
   end
 end
@@ -41,10 +39,7 @@ M.capabilities.textDocument.completion.completionItem = {
   },
 }
 
-require("lspconfig").lua_ls.setup {
-  on_attach = M.on_attach,
-  capabilities = M.capabilities,
-
+vim.lsp.config("lua_ls", {
   settings = {
     Lua = {
       diagnostics = {
@@ -62,6 +57,23 @@ require("lspconfig").lua_ls.setup {
       },
     },
   },
-}
+})
+
+-- defaults for every server enabled via vim.lsp.enable
+vim.lsp.config("*", { capabilities = M.capabilities })
+
+-- via LspAttach rather than config.on_attach: some lspconfig server configs
+-- (pyright, clangd, ...) define their own on_attach, which would override ours
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("NvChadLspAttach", { clear = true }),
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if client and client.name ~= "null-ls" then
+      M.on_attach(client, args.buf)
+    end
+  end,
+})
+
+vim.lsp.enable "lua_ls"
 
 return M
